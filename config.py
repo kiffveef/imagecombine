@@ -1,8 +1,16 @@
 import json
 import os
+import sys
 from dataclasses import dataclass, asdict
+from pathlib import Path
 
-SETTINGS_FILE = "settings.json"
+# exe化時は実行ファイルの隣、通常実行時はスクリプトの隣に保存
+if getattr(sys, "frozen", False):
+    _BASE_DIR = Path(sys.executable).parent
+else:
+    _BASE_DIR = Path(__file__).parent
+
+SETTINGS_FILE = str(_BASE_DIR / "settings.json")
 
 DEFAULT_COLS = 2
 DEFAULT_ROWS = 2

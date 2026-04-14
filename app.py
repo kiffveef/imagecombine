@@ -26,6 +26,7 @@ class ImageCombineApp(ctk.CTk):
         self.config = load_config()
         self.image_paths: list[str] = []
         self._preview_image_ref = None  # GC防止
+        self._thumbnail_refs: list[ctk.CTkImage] = []  # サムネイルGC防止
 
         self._build_layout()
         self._restore_config()
@@ -63,7 +64,6 @@ class ImageCombineApp(ctk.CTk):
             row=0, column=0, columnspan=4, sticky="w", pady=(0, 6)
         )
         ctk.CTkLabel(grid_frame, text="横").grid(row=1, column=0, sticky="e", padx=(0, 4))
-        self.cols_var = tk.IntVar(value=self.config.cols)
         self.cols_spin = ctk.CTkOptionMenu(
             grid_frame, values=[str(i) for i in range(1, 7)],
             variable=tk.StringVar(value=str(self.config.cols)),
@@ -72,7 +72,6 @@ class ImageCombineApp(ctk.CTk):
         self.cols_spin.grid(row=1, column=1, sticky="w")
 
         ctk.CTkLabel(grid_frame, text="縦").grid(row=1, column=2, sticky="e", padx=(8, 4))
-        self.rows_var = tk.IntVar(value=self.config.rows)
         self.rows_spin = ctk.CTkOptionMenu(
             grid_frame, values=[str(i) for i in range(1, 7)],
             variable=tk.StringVar(value=str(self.config.rows)),
@@ -276,6 +275,7 @@ class ImageCombineApp(ctk.CTk):
         for item in self.list_items:
             item.destroy()
         self.list_items.clear()
+        self._thumbnail_refs.clear()
 
         for i, path in enumerate(self.image_paths):
             self._add_list_item(i, path)
@@ -295,6 +295,7 @@ class ImageCombineApp(ctk.CTk):
             thumb.thumbnail(THUMBNAIL_SIZE)
             ctk_thumb = ctk.CTkImage(light_image=thumb, dark_image=thumb,
                                      size=(thumb.width, thumb.height))
+            self._thumbnail_refs.append(ctk_thumb)
             ctk.CTkLabel(row_frame, image=ctk_thumb, text="").grid(
                 row=0, column=0, rowspan=2, padx=(8, 4), pady=4
             )
@@ -351,7 +352,7 @@ class ImageCombineApp(ctk.CTk):
             return
 
         fmt = self.format_var.get()
-        ext = {"JPEG": ".jpg", "PNG": ".png", "GIF": ".gif"}[fmt]
+        ext = SUPPORTED_SAVE_FORMATS[fmt]["ext"]
         init_dir = self.config.output_dir if os.path.isdir(self.config.output_dir) else ""
 
         out_path = filedialog.asksaveasfilename(

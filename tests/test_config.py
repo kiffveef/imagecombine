@@ -8,7 +8,7 @@ from config import AppConfig, load_config, save_config, DEFAULT_COLS, DEFAULT_RO
 @pytest.fixture(autouse=True)
 def isolated_settings(tmp_path, monkeypatch):
     """各テストでsettings.jsonをtmp_pathに隔離する"""
-    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("config.SETTINGS_FILE", str(tmp_path / "settings.json"))
 
 
 class TestAppConfig:
@@ -30,9 +30,10 @@ class TestLoadConfig:
         assert cfg.cols == DEFAULT_COLS
         assert cfg.output_format == DEFAULT_FORMAT
 
-    def test_loads_saved_values(self, tmp_path):
+    def test_loads_saved_values(self):
+        import config as cfg_module
         data = {"cols": 3, "rows": 4, "output_format": "JPEG", "output_dir": "/tmp"}
-        (tmp_path / "settings.json").write_text(json.dumps(data))
+        Path(cfg_module.SETTINGS_FILE).write_text(json.dumps(data))
         cfg = load_config()
         assert cfg.cols == 3
         assert cfg.rows == 4
@@ -46,9 +47,10 @@ class TestLoadConfig:
 
 
 class TestSaveConfig:
-    def test_creates_file(self, tmp_path):
+    def test_creates_file(self):
+        import config as cfg_module
         save_config(AppConfig())
-        assert (tmp_path / "settings.json").exists()
+        assert Path(cfg_module.SETTINGS_FILE).exists()
 
     def test_roundtrip(self):
         original = AppConfig(cols=4, rows=3, output_format="JPEG", output_dir="/out")
