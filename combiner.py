@@ -8,8 +8,8 @@ SUPPORTED_SAVE_FORMATS = {
 }
 
 
-def newest_stem(image_paths: list[str]) -> str:
-    """最終更新日時が最新のファイルのstem(拡張子なし名)を返す"""
+def newest_path(image_paths: list[str]) -> str:
+    """最終更新日時が最新のファイルパスを返す"""
     return max(image_paths, key=lambda p: Path(p).stat().st_mtime)
 
 
@@ -24,7 +24,7 @@ def batch_combine(
     slot = cols * rows
     groups = [image_paths[i : i + slot] for i in range(0, len(image_paths), slot)]
 
-    base_stem = Path(newest_stem(image_paths)).stem
+    base_stem = Path(newest_path(image_paths)).stem
     ext = SUPPORTED_SAVE_FORMATS[fmt]["ext"]
     saved: list[str] = []
 
@@ -45,22 +45,21 @@ def combine_images(image_paths: list[str], cols: int, rows: int) -> Image.Image:
     if not image_paths:
         raise ValueError("画像が選択されていません")
 
-    images = [Image.open(p) for p in image_paths]
-    cell_w, cell_h = images[0].size
+    # セルサイズ確定のため先頭1枚だけ先読み
+    with Image.open(image_paths[0]) as first:
+        cell_w, cell_h = first.size
 
-    canvas_w = cell_w * cols
-    canvas_h = cell_h * rows
-    canvas = Image.new("RGBA", (canvas_w, canvas_h), (255, 255, 255, 255))
+    canvas = Image.new("RGBA", (cell_w * cols, cell_h * rows), (255, 255, 255, 255))
 
-    for idx, img in enumerate(images):
-        col = idx % cols
+    for idx, path in enumerate(image_paths):
         row = idx // cols
         if row >= rows:
             break
-
-        # セルサイズに合わせてリサイズ(アスペクト比を保持)
-        img = _fit_to_cell(img, cell_w, cell_h)
-        canvas.paste(img, (col * cell_w, row * cell_h))
+        col = idx % cols
+        # 1枚ずつ開いて処理後すぐ閉じることでメモリ常駐を1枚分に抑える
+        with Image.open(path) as img:
+            fitted = _fit_to_cell(img, cell_w, cell_h)
+        canvas.paste(fitted, (col * cell_w, row * cell_h))
 
     return canvas
 

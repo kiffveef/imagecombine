@@ -4,7 +4,7 @@ import pytest
 from pathlib import Path
 from PIL import Image
 
-from combiner import combine_images, save_combined, batch_combine, newest_stem
+from combiner import combine_images, save_combined, batch_combine, newest_path
 
 
 @pytest.fixture
@@ -70,7 +70,7 @@ class TestSaveCombined:
         assert Path(tmp_path / "out.png").exists()
 
 
-class TestNewestStem:
+class TestNewestPath:
     def test_returns_newest_file(self, tmp_path):
         old = tmp_path / "old.png"
         new = tmp_path / "new.png"
@@ -78,7 +78,7 @@ class TestNewestStem:
         time.sleep(0.05)
         Image.new("RGB", (10, 10)).save(str(new))
 
-        result = newest_stem([str(old), str(new)])
+        result = newest_path([str(old), str(new)])
         assert result == str(new)
 
 
