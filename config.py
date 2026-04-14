@@ -1,0 +1,43 @@
+import json
+import os
+from dataclasses import dataclass, asdict
+
+SETTINGS_FILE = "settings.json"
+
+DEFAULT_COLS = 2
+DEFAULT_ROWS = 2
+DEFAULT_FORMAT = "PNG"
+MAX_IMAGES = 12
+
+
+@dataclass
+class AppConfig:
+    cols: int = DEFAULT_COLS
+    rows: int = DEFAULT_ROWS
+    output_format: str = DEFAULT_FORMAT
+    output_dir: str = ""
+
+    @property
+    def max_images(self) -> int:
+        return self.cols * self.rows
+
+
+def load_config() -> AppConfig:
+    if not os.path.exists(SETTINGS_FILE):
+        return AppConfig()
+    try:
+        with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return AppConfig(
+            cols=int(data.get("cols", DEFAULT_COLS)),
+            rows=int(data.get("rows", DEFAULT_ROWS)),
+            output_format=data.get("output_format", DEFAULT_FORMAT),
+            output_dir=data.get("output_dir", ""),
+        )
+    except (json.JSONDecodeError, ValueError):
+        return AppConfig()
+
+
+def save_config(config: AppConfig) -> None:
+    with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
+        json.dump(asdict(config), f, ensure_ascii=False, indent=2)

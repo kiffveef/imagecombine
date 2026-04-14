@@ -1,0 +1,16 @@
+
+/.claude/
+/.mcp.json
+/.serena/
+
+# User settings
+settings.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+dist/
+build/
+*.spec
