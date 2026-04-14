@@ -69,6 +69,25 @@ class TestSaveCombined:
         save_combined(combined, out, "PNG")
         assert Path(tmp_path / "out.png").exists()
 
+    def test_scale_50_halves_dimensions(self, tmp_path, tmp_images):
+        """50%縮小で幅・高さが半分になる"""
+        combined = combine_images(tmp_images[:2], cols=2, rows=1)
+        original_w, original_h = combined.size
+        out = str(tmp_path / "out.png")
+        save_combined(combined, out, "PNG", scale=50)
+        saved = Image.open(out)
+        assert saved.width == original_w // 2
+        assert saved.height == original_h // 2
+
+    def test_scale_100_keeps_dimensions(self, tmp_path, tmp_images):
+        """100%では寸法が変わらない"""
+        combined = combine_images(tmp_images[:2], cols=2, rows=1)
+        original_size = combined.size
+        out = str(tmp_path / "out.png")
+        save_combined(combined, out, "PNG", scale=100)
+        saved = Image.open(out)
+        assert saved.size == original_size
+
 
 class TestNewestPath:
     def test_returns_newest_file(self, tmp_path):

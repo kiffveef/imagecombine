@@ -6,7 +6,7 @@ from pathlib import Path
 import customtkinter as ctk
 from PIL import Image, ImageTk
 
-from config import AppConfig, load_config, save_config, MAX_IMAGES
+from config import AppConfig, load_config, save_config, MAX_IMAGES, SCALE_OPTIONS
 from combiner import combine_images, save_combined, batch_combine, SUPPORTED_SAVE_FORMATS
 
 THUMBNAIL_SIZE = (80, 80)
@@ -122,16 +122,24 @@ class ImageCombineApp(ctk.CTk):
         # 出力設定
         out_frame = ctk.CTkFrame(left, fg_color="transparent")
         out_frame.grid(row=5, column=0, padx=16, pady=(0, 8), sticky="ew")
-        out_frame.grid_columnconfigure(1, weight=1)
 
         ctk.CTkLabel(out_frame, text="保存形式", font=ctk.CTkFont(size=13, weight="bold")).grid(
-            row=0, column=0, columnspan=2, sticky="w", pady=(0, 6)
+            row=0, column=0, columnspan=3, sticky="w", pady=(0, 6)
         )
         self.format_var = tk.StringVar(value=self.config.output_format)
         for i, fmt in enumerate(SUPPORTED_SAVE_FORMATS.keys()):
             ctk.CTkRadioButton(out_frame, text=fmt, variable=self.format_var, value=fmt).grid(
                 row=1, column=i, sticky="w", padx=(0, 8)
             )
+
+        ctk.CTkLabel(out_frame, text="縮小率", font=ctk.CTkFont(size=13, weight="bold")).grid(
+            row=2, column=0, columnspan=3, sticky="w", pady=(10, 6)
+        )
+        self.scale_var = tk.IntVar(value=self.config.output_scale)
+        for i, scale in enumerate(SCALE_OPTIONS):
+            ctk.CTkRadioButton(
+                out_frame, text=f"{scale}%", variable=self.scale_var, value=scale
+            ).grid(row=3, column=i, sticky="w", padx=(0, 8))
 
         # 保存ボタン
         save_frame = ctk.CTkFrame(left, fg_color="transparent")
@@ -175,6 +183,7 @@ class ImageCombineApp(ctk.CTk):
         self.cols_spin.set(str(self.config.cols))
         self.rows_spin.set(str(self.config.rows))
         self.format_var.set(self.config.output_format)
+        self.scale_var.set(self.config.output_scale)
 
     def _on_close(self):
         self._save_config()
@@ -184,6 +193,7 @@ class ImageCombineApp(ctk.CTk):
         self.config.cols = int(self.cols_spin.get())
         self.config.rows = int(self.rows_spin.get())
         self.config.output_format = self.format_var.get()
+        self.config.output_scale = self.scale_var.get()
         save_config(self.config)
 
     # ------------------------------------------------------------------ grid
@@ -355,10 +365,11 @@ class ImageCombineApp(ctk.CTk):
 
         cols = int(self.cols_spin.get())
         rows = int(self.rows_spin.get())
+        scale = self.scale_var.get()
 
         try:
             combined = combine_images(self.image_paths, cols, rows)
-            save_combined(combined, out_path, fmt)
+            save_combined(combined, out_path, fmt, scale)
             self.config.output_dir = str(Path(out_path).parent)
             self._save_config()
             messagebox.showinfo("保存完了", f"保存しました:\n{out_path}")
@@ -379,9 +390,10 @@ class ImageCombineApp(ctk.CTk):
 
         cols = int(self.cols_spin.get())
         rows = int(self.rows_spin.get())
+        scale = self.scale_var.get()
 
         try:
-            saved = batch_combine(self.image_paths, cols, rows, out_dir, fmt)
+            saved = batch_combine(self.image_paths, cols, rows, out_dir, fmt, scale)
             self.config.output_dir = out_dir
             self._save_config()
             names = "\n".join(Path(p).name for p in saved)

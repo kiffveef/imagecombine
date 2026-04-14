@@ -14,7 +14,7 @@ def newest_path(image_paths: list[str]) -> str:
 
 
 def batch_combine(
-    image_paths: list[str], cols: int, rows: int, output_dir: str, fmt: str
+    image_paths: list[str], cols: int, rows: int, output_dir: str, fmt: str, scale: int = 100
 ) -> list[str]:
     """
     画像を cols×rows 枚ずつグループに分けて結合し、一括保存する。
@@ -31,7 +31,7 @@ def batch_combine(
     for idx, group in enumerate(groups):
         combined = combine_images(group, cols, rows)
         out_path = str(Path(output_dir) / f"{base_stem}_{idx}{ext}")
-        save_combined(combined, out_path, fmt)
+        save_combined(combined, out_path, fmt, scale)
         saved.append(out_path)
 
     return saved
@@ -64,13 +64,19 @@ def combine_images(image_paths: list[str], cols: int, rows: int) -> Image.Image:
     return canvas
 
 
-def save_combined(image: Image.Image, output_path: str, fmt: str) -> None:
+def save_combined(image: Image.Image, output_path: str, fmt: str, scale: int = 100) -> None:
     fmt_info = SUPPORTED_SAVE_FORMATS[fmt]
     path = Path(output_path)
 
     # 拡張子が違う場合は補正
     if path.suffix.lower() != fmt_info["ext"]:
         path = path.with_suffix(fmt_info["ext"])
+
+    if scale != 100:
+        new_w = image.width * scale // 100
+        new_h = image.height * scale // 100
+        # 整数比縮小はLANCZOSよりBOXフィルタの方がモアレを抑えやすい
+        image = image.resize((new_w, new_h), Image.BOX)
 
     converted = image.convert(fmt_info["mode"])
     converted.save(str(path), format=fmt)

@@ -7,7 +7,9 @@ SETTINGS_FILE = "settings.json"
 DEFAULT_COLS = 2
 DEFAULT_ROWS = 2
 DEFAULT_FORMAT = "PNG"
+DEFAULT_SCALE = 50
 MAX_IMAGES = 12
+SCALE_OPTIONS = [100, 50, 25]
 
 
 @dataclass
@@ -15,6 +17,7 @@ class AppConfig:
     cols: int = DEFAULT_COLS
     rows: int = DEFAULT_ROWS
     output_format: str = DEFAULT_FORMAT
+    output_scale: int = DEFAULT_SCALE
     output_dir: str = ""
 
     @property
@@ -32,6 +35,7 @@ def load_config() -> AppConfig:
             cols=int(data.get("cols", DEFAULT_COLS)),
             rows=int(data.get("rows", DEFAULT_ROWS)),
             output_format=data.get("output_format", DEFAULT_FORMAT),
+            output_scale=int(data.get("output_scale", DEFAULT_SCALE)),
             output_dir=data.get("output_dir", ""),
         )
     except (json.JSONDecodeError, ValueError):
